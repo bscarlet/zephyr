@@ -1,0 +1,6 @@
+shields:
+  - name: adafruit_neopixel_shield
+    full_name: Adafruit NeoPixel Shield (40x WS2812 RGB LED Matrix)
+    vendor: adafruit
+    supported_features:
+      - led_strip

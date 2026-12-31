@@ -20,8 +20,10 @@ LOG_MODULE_REGISTER(ws2812_gpio);
 #include <soc.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/device.h>
+#if defined(CONFIG_SOC_FAMILY_NORDIC_NRF)
 #include <zephyr/drivers/clock_control.h>
 #include <zephyr/drivers/clock_control/nrf_clock_control.h>
+#endif
 #include <zephyr/dt-bindings/led/led.h>
 #include <zephyr/sys/util_macro.h>
 
@@ -48,8 +50,14 @@ struct ws2812_gpio_cfg {
  * Per Arm docs, both Rd and Rn must be r0-r7, so we use the "l"
  * constraint in the below assembly.
  */
-#define SET_HIGH "str %[p], [%[r], #0]\n" /* OUTSET = BIT(LED_PIN) */
-#define SET_LOW "str %[p], [%[r], #4]\n"  /* OUTCLR = BIT(LED_PIN) */
+#define SET_HIGH "str %[p], [%[r], #0]\n" /* OUTSET / WTSA = BIT(LED_PIN) */
+#if defined(CONFIG_SOC_SERIES_APOLLO3X)
+/* On Apollo3x, WTCA == WTSA + 8 and WTCB == WTSB + 8. */
+#define SET_LOW "str %[p], [%[r], #8]\n"
+#else
+/* On nRF5x, OUTCLR == OUTSET + 4. */
+#define SET_LOW "str %[p], [%[r], #4]\n"
+#endif
 
 #define NOPS(i, _) "nop\n"
 #define NOP_N_TIMES(n) LISTIFY(n, NOPS, ())
@@ -79,6 +87,7 @@ static int send_buf(const struct device *dev, uint8_t *buf, size_t len)
 	const struct ws2812_gpio_cfg *config = dev->config;
 	volatile uint32_t *base = (uint32_t *)config->gpio_outset_base;
 	const uint32_t val = BIT(config->gpio.pin);
+#if defined(CONFIG_SOC_FAMILY_NORDIC_NRF)
 #if defined(CONFIG_CLOCK_CONTROL_NRF)
 	struct onoff_manager *mgr =
 		z_nrf_clock_control_get_onoff(CLOCK_CONTROL_NRF_SUBSYS_HF);
@@ -88,9 +97,11 @@ static int send_buf(const struct device *dev, uint8_t *buf, size_t len)
 							       (nordic_nrf_clock_xo)));
 #endif
 	struct onoff_client cli;
-	unsigned int key;
 	int rc;
+#endif
+	unsigned int key;
 
+#if defined(CONFIG_SOC_FAMILY_NORDIC_NRF)
 	sys_notify_init_spinwait(&cli.notify);
 #if defined(CONFIG_CLOCK_CONTROL_NRF)
 	rc = onoff_request(mgr, &cli);
@@ -104,6 +115,7 @@ static int send_buf(const struct device *dev, uint8_t *buf, size_t len)
 	while (sys_notify_fetch_result(&cli.notify, &rc)) {
 		/* pend until clock is up and running */
 	}
+#endif
 
 	key = irq_lock();
 
@@ -133,6 +145,7 @@ static int send_buf(const struct device *dev, uint8_t *buf, size_t len)
 
 	irq_unlock(key);
 
+#if defined(CONFIG_SOC_FAMILY_NORDIC_NRF)
 #if defined(CONFIG_CLOCK_CONTROL_NRF)
 	rc = onoff_release(mgr);
 #else
@@ -142,6 +155,9 @@ static int send_buf(const struct device *dev, uint8_t *buf, size_t len)
 	rc = MIN(rc, 0);
 
 	return rc;
+#else
+	return 0;
+#endif
 }
 
 static int ws2812_gpio_update_rgb(const struct device *dev,
@@ -210,6 +226,17 @@ static const uint8_t ws2812_gpio_##idx##_color_mapping[] =		\
  * TODO: try to make this portable, or at least port to more devices.
  */
 
+#if defined(CONFIG_SOC_SERIES_APOLLO3X)
+#define WS2812_GPIO_OUTSET_BASE(idx)							\
+	(DT_REG_ADDR(DT_PARENT(DT_GPIO_CTLR(DT_DRV_INST(idx), gpios))) +		\
+	 offsetof(GPIO_Type, WTSA) +							\
+	 ((DT_REG_ADDR(DT_GPIO_CTLR(DT_DRV_INST(idx), gpios)) / 32U) * 4U))
+#else
+#define WS2812_GPIO_OUTSET_BASE(idx)							\
+	(DT_REG_ADDR(DT_GPIO_CTLR(DT_DRV_INST(idx), gpios)) +				\
+	 offsetof(NRF_GPIO_Type, OUTSET))
+#endif
+
 #define WS2812_GPIO_DEVICE(idx)					\
 									\
 	static int ws2812_gpio_##idx##_init(const struct device *dev)	\
@@ -248,9 +275,7 @@ static const uint8_t ws2812_gpio_##idx##_color_mapping[] =		\
 									\
 	static const struct ws2812_gpio_cfg ws2812_gpio_##idx##_cfg = { \
 		.gpio = GPIO_DT_SPEC_INST_GET(idx, gpios),		\
-		.gpio_outset_base =					\
-			DT_REG_ADDR(DT_GPIO_CTLR(DT_DRV_INST(idx), gpios)) + \
-			offsetof(NRF_GPIO_Type, OUTSET),		\
+		.gpio_outset_base = WS2812_GPIO_OUTSET_BASE(idx),	\
 		.num_colors = WS2812_NUM_COLORS(idx),			\
 		.color_mapping = ws2812_gpio_##idx##_color_mapping,	\
 		.length = DT_INST_PROP(idx, chain_length),		\

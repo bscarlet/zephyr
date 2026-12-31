@@ -1,0 +1,27 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Adafruit NeoPixel Shield (5x8 = 40 WS2812 RGB LEDs, DIN on Arduino D6).
+ */
+
+#include <zephyr/dt-bindings/gpio/arduino-header-r3.h>
+#include <zephyr/dt-bindings/led/led.h>
+
+/ {
+	chosen {
+		zephyr,led-strip = &neopixel_shield;
+	};
+
+	aliases {
+		led-strip = &neopixel_shield;
+	};
+
+	neopixel_shield: neopixel_shield {
+		compatible = "worldsemi,ws2812-gpio";
+		chain-length = <40>;
+		color-mapping = <LED_COLOR_ID_GREEN
+				 LED_COLOR_ID_RED
+				 LED_COLOR_ID_BLUE>;
+		gpios = <&arduino_header ARDUINO_HEADER_R3_D6 GPIO_ACTIVE_HIGH>;
+	};
+};
