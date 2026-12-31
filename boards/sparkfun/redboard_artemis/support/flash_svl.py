@@ -50,6 +50,11 @@ def main() -> None:
         description="Flash a Zephyr build to SparkFun RedBoard Artemis via SVL"
     )
     parser.add_argument("build_dir", help="Zephyr build directory (passed by west)")
+    parser.add_argument(
+        "--python",
+        default=sys.executable,
+        help="Python interpreter to invoke svl.py with (default: current interpreter)",
+    )
     parser.add_argument("--port", default=None, help="Serial port (auto-detected if omitted)")
     parser.add_argument(
         "--baud",
@@ -67,7 +72,7 @@ def main() -> None:
     port = args.port or detect_port()
     svl_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "svl.py")
 
-    cmd = [sys.executable, svl_script, port, "-f", bin_path, "-b", str(args.baud)]
+    cmd = [args.python, svl_script, port, "-f", bin_path, "-b", str(args.baud)]
     if args.verbose:
         cmd.append("-v")
 

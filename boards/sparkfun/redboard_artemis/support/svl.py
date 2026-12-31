@@ -360,8 +360,15 @@ def main():
 
             with serial.Serial(args.port, args.baud, timeout=args.timeout) as ser:
 
+                # Explicitly pulse DTR/RTS to trigger CH340 auto-reset on macOS/Linux
+                ser.dtr = False
+                ser.rts = True
+                time.sleep(0.05)
+                ser.dtr = True
+                ser.rts = False
+
                 # startup time for Artemis bootloader   (experimentally determined - 0.095 sec min delay)
-                t_su = 0.15
+                t_su = 0.10
 
                 time.sleep(t_su)        # Allow Artemis to come out of reset
 
@@ -385,8 +392,9 @@ def main():
 
     except serial.SerialException:
         phase_serial_port_help()
+        exit(1)
 
-    exit()
+    exit(0 if bl_success else 1)
 
 
 # ******************************************************************************
