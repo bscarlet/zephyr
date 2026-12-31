@@ -1,0 +1,139 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Devicetree for the SparkFun RedBoard Artemis (DEV-15444).
+ * Uses Ambiq Apollo3 Blue (AMA3B1KK-KBR) with SparkFun Variable Loader (SVL)
+ * flash layout (user application linked at 0x10000).
+ */
+
+/dts-v1/;
+#include <ambiq/ambiq_apollo3_blue.dtsi>
+
+#include "redboard_artemis-pinctrl.dtsi"
+
+/ {
+	model = "SparkFun RedBoard Artemis";
+	compatible = "sparkfun,redboard_artemis";
+
+	chosen {
+		zephyr,itcm = &tcm;
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+		zephyr,console = &uart0;
+		zephyr,shell-uart = &uart0;
+		zephyr,uart-mcumgr = &uart0;
+		zephyr,uart-pipe = &uart0;
+		zephyr,flash-controller = &flash;
+		zephyr,bt-hci = &bt_hci_apollo;
+		zephyr,code-partition = &slot0_partition;
+	};
+
+	aliases {
+		watchdog0 = &wdt0;
+		led0 = &blue_led;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		/* On-board blue status LED (Arduino D13 / Apollo3 pad 5) */
+		blue_led: led_0 {
+			gpios = <&gpio0_31 5 GPIO_ACTIVE_HIGH>;
+			label = "Blue Status LED";
+		};
+	};
+};
+
+/*
+ * Flash map matching SparkFun's two-stage boot chain on Artemis:
+ *   0x00000 - 0x0C000 (48 KB): Ambiq ROM Secure Bootloader (ASB)
+ *   0x0C000 - 0x10000 (16 KB): SparkFun Variable Loader (SVL)
+ *   0x10000 - 0xFC000 (944 KB): User Zephyr application
+ *   0xFC000 - 0x100000 (16 KB): Non-volatile storage
+ */
+&flash0 {
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		internal_boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "internal_bootloader";
+			reg = <0x00000000 0xc000>;
+		};
+
+		svl_boot_partition: partition@c000 {
+			compatible = "zephyr,mapped-partition";
+			label = "sparkfun_svl";
+			reg = <0x0000c000 0x4000>;
+		};
+
+		slot0_partition: partition@10000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0";
+			reg = <0x00010000 0xec000>;
+		};
+
+		storage_partition: partition@fc000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x000fc000 0x4000>;
+		};
+	};
+};
+
+&stimer0 {
+	clk-source = <3>;
+};
+
+&bleif {
+	pinctrl-0 = <&bleif_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&uart0 {
+	current-speed = <115200>;
+	pinctrl-0 = <&uart0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&wdt0 {
+	status = "okay";
+};
+
+&iom0 {
+	spi0: spi {
+		pinctrl-0 = <&spi0_default>;
+		pinctrl-names = "default";
+		cs-gpios = <&gpio0_31 11 GPIO_ACTIVE_LOW>;
+		clock-frequency = <DT_FREQ_M(1)>;
+		status = "disabled";
+	};
+};
+
+&iom4 {
+	i2c4: i2c {
+		pinctrl-0 = <&i2c4_default>;
+		pinctrl-names = "default";
+		clock-frequency = <I2C_BITRATE_STANDARD>;
+		scl-gpios = <&gpio32_63 7 (GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
+		sda-gpios = <&gpio32_63 8 (GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
+		status = "disabled";
+	};
+};
+
+&rtc0 {
+	status = "disabled";
+	clock = "XTAL";
+};
+
+&gpio0_31 {
+	status = "okay";
+};
+
+&gpio32_63 {
+	status = "okay";
+};

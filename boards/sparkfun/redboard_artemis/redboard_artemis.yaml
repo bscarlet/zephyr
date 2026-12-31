@@ -1,0 +1,16 @@
+identifier: redboard_artemis
+name: SparkFun RedBoard Artemis
+type: mcu
+arch: arm
+toolchain:
+  - zephyr
+  - gnuarmemb
+ram: 384
+flash: 944
+supported:
+  - gpio
+  - uart
+  - i2c
+  - spi
+  - watchdog
+  - ble

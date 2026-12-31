@@ -1,0 +1,51 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Pin control definitions for the SparkFun RedBoard Artemis (DEV-15444).
+ * Pad numbers verified against SparkFun_Apollo3_AmbiqSuite_BSPs/redboard_artemis.
+ */
+
+#include <zephyr/dt-bindings/pinctrl/ambiq-apollo3-pinctrl.h>
+
+&pinctrl {
+	/* USB-C / CH340C serial console and SVL bootloader */
+	uart0_default: uart0_default {
+		group1 {
+			pinmux = <UART0TX_P48>;
+		};
+
+		group2 {
+			pinmux = <UART0RX_P49>;
+			input-enable;
+		};
+	};
+
+	/* Arduino SPI header (IOM0: SCK=P5, MISO=P6, MOSI=P7) */
+	spi0_default: spi0_default {
+		group1 {
+			pinmux = <M0SCK_P5>, <M0MISO_P6>, <M0MOSI_P7>;
+		};
+	};
+
+	/* Qwiic I2C bus (IOM4: SCL=P39, SDA=P40) */
+	i2c4_default: i2c4_default {
+		group1 {
+			pinmux = <M4SCL_P39>, <M4SDAWIR3_P40>;
+			drive-open-drain;
+			drive-strength = "0.5";
+			bias-pull-up;
+		};
+	};
+
+	/* Integrated BLE radio interface */
+	bleif_default: bleif_default {
+		group1 {
+			pinmux = <BLEIF_SCK_P30>,
+				 <BLEIF_MISO_P31>,
+				 <BLEIF_MOSI_P32>,
+				 <BLEIF_CSN_P33>,
+				 <BLEIF_STATUS_P35>,
+				 <BLEIF_IRQ_P41>;
+		};
+	};
+};

@@ -1,0 +1,6 @@
+board:
+  name: redboard_artemis
+  full_name: SparkFun RedBoard Artemis
+  vendor: sparkfun
+  socs:
+    - name: apollo3_blue
